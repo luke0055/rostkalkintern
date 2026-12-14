@@ -1,0 +1,14 @@
+# RostKalkIntern: Einstellungen kommen aus .env (wird von deploy/install.sh angelegt, nie ins Repo)
+services:
+  rostkalkintern:
+    build: .
+    image: rostkalkintern:latest
+    container_name: rostkalkintern
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - TZ=${TZ:-Europe/Vienna}
+    ports:
+      - "${RK_PORT:-8200}:8200"
+    volumes:
+      - ./data:/data   # Einstellungen und Kalkulationen – mitsichern!

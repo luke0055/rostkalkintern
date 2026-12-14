@@ -1,0 +1,97 @@
+/* RostKalkIntern – Aussehen wie TorKonfigIntern (Instrument Sans, ruhige Grautöne) */
+:root { --ink: oklch(0.22 0.008 250); --mut: oklch(0.52 0.01 250); --line: oklch(0.91 0.004 250); --bg: oklch(0.975 0.002 90);
+  --pri: oklch(0.28 0.012 250); --ok: oklch(0.5 0.12 150); --warn: oklch(0.55 0.14 65); --bad: oklch(0.52 0.17 28); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Instrument Sans", "Helvetica Neue", Helvetica, sans-serif; }
+input, select, button { font: inherit; color: inherit; }
+input, select { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: white; outline: none; min-width: 0; width: 100%; }
+input:focus, select:focus { border-color: oklch(0.55 0.02 250); }
+.laden { padding: 40px; color: var(--mut); }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 22px; padding: 10px 24px; background: white; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 16px; }
+.logo img { width: 26px; height: 26px; } .logo i { font-style: normal; color: var(--mut); font-weight: 500; }
+.top nav { display: flex; gap: 4px; } .top nav a { text-decoration: none; color: var(--mut); padding: 6px 10px; border-radius: 7px; }
+.top nav a.akt { color: var(--ink); background: var(--bg); }
+.top-r { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn { border-radius: 8px; padding: 8px 13px; cursor: pointer; border: 1px solid var(--line); background: white; text-decoration: none; display: inline-block; white-space: nowrap; }
+.btn.pri { color: white; background: var(--pri); border-color: var(--pri); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.add { align-self: flex-start; }
+.icon { border: 0; background: none; cursor: pointer; color: var(--mut); font-size: 17px; padding: 2px 7px; border-radius: 6px; }
+.icon:hover { background: var(--bg); color: var(--ink); }
+.link { border: 0; background: none; color: oklch(0.45 0.09 250); cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.nrbox { display: flex; align-items: center; gap: 7px; margin-right: 6px; }
+.nrlabel { color: var(--mut); } .nr { font-family: "IBM Plex Mono", monospace; font-size: 18px; font-weight: 500; } .nr.leer { color: var(--mut); font-size: 14px; }
+.dirty { color: var(--warn); font-size: 12px; } .nrin { width: 100px; }
+.meldung { margin: 12px 24px 0; padding: 8px 12px; border-radius: 8px; background: oklch(0.95 0.04 150); color: oklch(0.35 0.08 150); }
+.meldung.err { background: oklch(0.95 0.03 30); color: var(--bad); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; padding: 18px 24px 40px; max-width: 1500px; margin: 0 auto; align-items: start; }
+main { display: flex; flex-direction: column; gap: 14px; }
+aside { position: sticky; top: 72px; display: flex; flex-direction: column; gap: 14px; }
+.seite { max-width: 1300px; margin: 0 auto; padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 14px; }
+.card { background: white; border: 1px solid oklch(0.93 0.003 250); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.card-h { font-weight: 600; font-size: 15px; } .card-h.sub { font-size: 13.5px; margin-top: 6px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .card-h.row { justify-content: space-between; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--mut); }
+label.inline { flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; } label.inline input { width: 150px; }
+label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; } label.check input { width: auto; }
+.form4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
+.form4 .wide { grid-column: span 2; }
+.form2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.form7 { display: grid; grid-template-columns: 70px 1fr 1fr 110px 1.3fr 1.3fr 110px; gap: 10px; }
+.hint, .mut { color: var(--mut); font-size: 12.5px; } .small { font-size: 12px; } .mono { font-family: "IBM Plex Mono", monospace; }
+.pos-h { display: flex; align-items: center; gap: 10px; }
+.posnr { font-weight: 600; white-space: nowrap; }
+.postext { border-color: transparent; background: var(--bg); }
+.aus { display: flex; flex-direction: column; gap: 6px; }
+.aus-row { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--mut); }
+.aus-row select { width: 160px; } .aus-row input { width: 80px; } .aus-row input.anz { width: 60px; }
+.aus-add { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.erg { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.statik { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.statik.ok b { color: var(--ok); } .statik.grenz b { color: var(--warn); } .statik.nein b { color: var(--bad); } .statik.pruefen b { color: var(--warn); } .statik.keine b { color: var(--mut); }
+.preis { display: flex; gap: 6px 16px; flex-wrap: wrap; color: var(--mut); }
+.preis .ek { color: var(--ink); } .preis .vk { color: var(--ink); font-weight: 500; } .preis .ges { margin-left: auto; color: var(--ink); }
+.preis-err { color: var(--bad); }
+.warn { color: var(--warn); }
+.achtung-liste { display: flex; flex-direction: column; gap: 10px; }
+.achtung { border: 2px solid var(--warn); background: oklch(0.98 0.03 85); border-radius: 12px; padding: 12px 16px; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
+.achtung.nein { border-color: var(--bad); background: oklch(0.98 0.02 30); }
+.achtung-t { font-weight: 600; } .achtung ul { margin: 0; padding-left: 18px; }
+.achtung-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sum .sumrow { display: flex; justify-content: space-between; gap: 10px; }
+.sum .sumrow.big { font-size: 17px; border-top: 1px solid var(--line); padding-top: 8px; }
+.hinw ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.einh { display: flex; align-items: center; gap: 6px; } .einh span { color: var(--mut); white-space: nowrap; }
+.tabwrap { overflow: auto; max-height: 70vh; }
+.preisliste { border-collapse: collapse; font-size: 13px; } .preisliste th { position: sticky; top: 0; background: white; padding: 4px 6px; text-align: left; font-weight: 500; }
+.preisliste tbody th { position: static; } .preisliste td { padding: 2px 3px; } .preisliste input { width: 82px; padding: 4px 6px; text-align: right; }
+.liste { width: 100%; border-collapse: collapse; } .liste th, .liste td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.liste th { font-weight: 500; color: var(--mut); font-size: 12.5px; } .liste .r { text-align: right; } .nrlink { font-family: "IBM Plex Mono", monospace; font-weight: 500; }
+.suche { max-width: 300px; font-weight: 400; }
+.druck { display: none; }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } aside { position: static; } .form7 { grid-template-columns: repeat(3, 1fr); } .form4 { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Druck / PDF: nur Schwarz-Weiß (IBS-Drucker), A4 */
+@page { size: A4; margin: 14mm 14mm 16mm; }
+@media print {
+  body { background: white; font-size: 9pt; color: black; }
+  .app > *:not(.druck) { display: none !important; }
+  .druck { display: block; font-family: "Instrument Sans", Helvetica, sans-serif; color: black; }
+  .d-kopf { display: flex; justify-content: space-between; gap: 10mm; border-bottom: 1.2pt solid black; padding-bottom: 2.5mm; margin-bottom: 4mm; }
+  .d-titel { font-size: 15pt; font-weight: 600; }
+  .d-rechts { text-align: right; font-size: 8.5pt; }
+  .d-achtung { border: 2.5pt solid black; margin-bottom: 4mm; font-size: 8.8pt; break-inside: avoid; }
+  .d-achtung > div { padding: 1.2mm 3mm; }
+  .d-achtung-t { background: #d0d0d0 !important; border-bottom: 1pt solid black; font-weight: 700; font-size: 11.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .d-tab { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  .d-tab th, .d-tab td { border: 0.5pt solid #808080; padding: 1.2mm 1.6mm; vertical-align: top; text-align: left; }
+  .d-tab th { background: #e0e0e0 !important; font-weight: 600; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .d-tab .r { text-align: right; white-space: nowrap; }
+  .d-tab tr { break-inside: avoid; }
+  .d-tab tr.det td { font-size: 7.8pt; border-top: 0; }
+  .d-tab tr.emp td { font-weight: 700; }
+  .d-tab tr.summe td { background: #eeeeee !important; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .d-tab .klein { font-size: 7.5pt; }
+  .d-abs { margin-top: 3mm; font-size: 8.5pt; }
+}
