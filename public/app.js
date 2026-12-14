@@ -16,7 +16,7 @@ const STATUS = {
 class App extends Component {
   constructor() {
     super();
-    this.state = { S: null, k: null, nr: null, gespeichert: '', nrEingabe: '', msg: '', fehler: '', version: '' };
+    this.state = { sel: 0, S: null, k: null, nr: null, gespeichert: '', nrEingabe: '', msg: '', fehler: '', version: '' };
   }
   async componentDidMount() {
     const { S, version } = await ladeEinstellungen();
@@ -48,7 +48,7 @@ class App extends Component {
     const k = leer(this.state.S);
     localStorage.removeItem('rk-entwurf');
     history.replaceState(null, '', '/');
-    this.setState({ k, nr: null, gespeichert: JSON.stringify(k), msg: '', fehler: '', nrEingabe: '' });
+    this.setState({ k, sel: 0, nr: null, gespeichert: JSON.stringify(k), msg: '', fehler: '', nrEingabe: '' });
   }
   async laden(nr) {
     nr = Number(nr);
@@ -60,7 +60,7 @@ class App extends Component {
     const k = { ...leer(this.state.S), ...j.zustand };
     localStorage.setItem('rk-entwurf', JSON.stringify(k));
     history.replaceState(null, '', '/?nr=' + nr);
-    this.setState({ k, nr, gespeichert: JSON.stringify(k), nrEingabe: '', fehler: '', msg: 'Nr. ' + nr + ' geladen' });
+    this.setState({ k, sel: 0, nr, gespeichert: JSON.stringify(k), nrEingabe: '', fehler: '', msg: 'Nr. ' + nr + ' geladen' });
   }
   async speichern(alsNeu) {
     const { k, S } = this.state;
@@ -79,52 +79,145 @@ class App extends Component {
     const { S, k, nr, msg, fehler } = this.state;
     if (!S || !k) return h('div', { class: 'laden' }, 'Lädt …');
     const r = RK.kalk(k, S);
-    const achtung = r.pos.filter((x) => x.statik.status === 'grenz' || x.statik.status === 'nein');
+    const sel = Math.min(this.state.sel || 0, k.positionen.length - 1);
+    const x = r.pos[sel];
     const dirty = this.ungespeichert();
-    return h('div', { class: 'app' },
+    const warn = (y) => y.statik.status === 'grenz' || y.statik.status === 'nein';
+    return h('div', { class: 'app kalk' },
       kopf('kalk', [
-        h('div', { class: 'nrbox' },
-          h('span', { class: 'nrlabel' }, 'Nr.'),
-          h('span', { class: 'nr' + (nr ? '' : ' leer') }, nr || 'neu'),
-          dirty && nr ? h('span', { class: 'dirty', title: 'Geändert, noch nicht gespeichert' }, '●') : null,
-          h('input', { class: 'nrin', placeholder: 'Nr. laden', inputMode: 'numeric', value: this.state.nrEingabe,
-            onInput: (e) => this.setState({ nrEingabe: e.target.value.replace(/\D/g, '') }), onKeyDown: (e) => e.key === 'Enter' && this.laden(this.state.nrEingabe) }),
-          h('button', { class: 'btn sec', onClick: () => this.laden(this.state.nrEingabe), disabled: !this.state.nrEingabe }, 'Laden')),
-        h('button', { class: 'btn sec', onClick: () => this.neu() }, 'Neue Kalkulation'),
-        nr ? h('button', { class: 'btn sec', onClick: () => this.speichern(true), title: 'Als neue Nummer speichern' }, 'Als neue speichern') : null,
-        h('button', { class: 'btn pri', onClick: () => this.speichern(false) }, nr ? 'Speichern' : 'Speichern'),
-        h('button', { class: 'btn sec', onClick: () => window.print(), title: 'Drucken oder „Als PDF sichern“' }, 'PDF'),
+        h('span', { class: 'nr-anz' + (nr ? '' : ' leer') }, nr ? 'Nr. ' + nr : 'neu', dirty && nr ? h('span', { class: 'dirty', title: 'Geändert, noch nicht gespeichert' }, ' ●') : null),
+        h('input', { class: 'nrin', placeholder: 'Nr.', inputMode: 'numeric', value: this.state.nrEingabe,
+          onInput: (e) => this.setState({ nrEingabe: e.target.value.replace(/\D/g, '') }), onKeyDown: (e) => e.key === 'Enter' && this.laden(this.state.nrEingabe) }),
+        h('button', { class: 'btn sec', onClick: () => this.laden(this.state.nrEingabe), disabled: !this.state.nrEingabe }, 'Laden'),
+        h('button', { class: 'btn pri', onClick: () => this.neu() }, '+ Neue Kalkulation'),
       ]),
-      (msg || fehler) ? h('div', { class: 'meldung' + (fehler ? ' err' : '') }, fehler || msg) : null,
-      h('div', { class: 'grid' },
-        h('main', null,
-          this.projekt(k),
-          achtung.length ? h('section', { class: 'achtung-liste' }, achtung.map((x) => this.achtung(x))) : null,
-          k.positionen.map((p, i) => this.position(p, i, r.pos[i])),
-          h('button', { class: 'btn add', onClick: () => this.set({ positionen: [...k.positionen, { ...leerePos(S), mw: k.positionen.at(-1)?.mw || '33x33', ts: k.positionen.at(-1)?.ts || '30x3', gs: k.positionen.at(-1)?.gs || '' }] }) }, '+ Position')),
-        this.summe(r, k, S)),
-      this.druck(r, k, S, achtung));
+      h('div', { class: 'layout' },
+        h('aside', { class: 'side' },
+          h('div', { class: 'side-scroll' }, this.belastung(k, S), this.eingabe(k.positionen[sel], sel, x, k, S), this.anfrage(k, S)),
+          h('div', { class: 'side-fuss' },
+            (msg || fehler) ? h('div', { class: 'meldung' + (fehler ? ' err' : '') }, fehler || msg) : null,
+            h('div', { class: 'row2' },
+              h('button', { class: 'btn pri gross', onClick: () => this.speichern(false) }, nr ? 'Nr. ' + nr + ' speichern' : 'Kalkulation speichern'),
+              nr ? h('button', { class: 'btn sec', onClick: () => this.speichern(true), title: 'Als neue Nummer speichern' }, 'Als neue') : null))),
+        h('main', { class: 'haupt' },
+          h('div', { class: 'leiste' },
+            h('div', { class: 'tabs' },
+              r.pos.map((y, i) => h('button', { class: 'tab' + (i === sel ? ' akt' : ''), onClick: () => this.setState({ sel: i }) },
+                warn(y) ? h('span', { class: 'tab-w ' + y.statik.status }, y.statik.status === 'nein' ? '✗' : '⚠') : null,
+                'Pos. ' + (i + 1), h('span', { class: 'tab-sub' }, (RK.num(y.pos.stk) || 0) + ' × ' + (RK.num(y.pos.tl) || '–') + ' × ' + (RK.num(y.pos.fl) || '–')))),
+              h('button', { class: 'tab add', onClick: () => { const l = k.positionen.at(-1) || {}; this.set({ positionen: [...k.positionen, { ...leerePos(S), mw: l.mw || '33x33', ts: l.ts || '30x3', gs: l.gs || '' }] }); this.setState({ sel: k.positionen.length }); } }, '+ Position')),
+            h('div', { class: 'leiste-r' },
+              h('button', { class: 'btn sec', onClick: () => { const ps = k.positionen.slice(); ps.splice(sel + 1, 0, structuredClone(ps[sel])); this.set({ positionen: ps }); this.setState({ sel: sel + 1 }); } }, 'Kopieren'),
+              k.positionen.length > 1 ? h('button', { class: 'btn sec', onClick: () => { this.set({ positionen: k.positionen.filter((_, j) => j !== sel) }); this.setState({ sel: Math.max(0, sel - 1) }); } }, 'Löschen') : null,
+              h('button', { class: 'btn sec', onClick: () => window.print(), title: 'Drucken oder „Als PDF sichern“' }, 'PDF exportieren'))),
+          warn(x) ? this.achtung(x) : null,
+          h('section', { class: 'card zg-card' },
+            h('div', { class: 'zg-kopf' }, h('span', null, 'DRAUFSICHT · MASSE IN MM'), h('span', null, x.pos.text || '')),
+            zeichnung(x.pos, x.statik, { w: 820, h: 440 })),
+          h('div', { class: 'zwei' },
+            h('section', { class: 'card' }, h('div', { class: 'card-h' }, 'Was hält der Rost?'), belastbarkeit(x.pos, k, S) || h('div', { class: 'mut' }, 'Maße eingeben.')),
+            this.preisKarte(x, S)),
+          this.uebersicht(r, k, S, sel))),
+      this.druck(r, k, S, r.pos.filter(warn)));
   }
 
-  projekt(k) {
-    const S = this.state.S;
-    const inp = (key, label, ph, wide) => h('label', { class: wide ? 'wide' : '' }, label, h('input', { value: k[key], placeholder: ph || '', onInput: (e) => this.set({ [key]: e.target.value }) }));
+  anfrage(k) {
+    const inp = (key, label, ph) => h('label', null, label, h('input', { value: k[key], placeholder: ph || '', onInput: (e) => this.set({ [key]: e.target.value }) }));
+    return h('section', { class: 'sek' }, h('div', { class: 'sek-h' }, 'Anfrage'),
+      h('div', { class: 'f2' }, inp('kunde', 'Kunde', 'Firma / Name'), inp('projekt', 'Projekt', 'z. B. Mail vom …')),
+      h('div', { class: 'f2' }, inp('bearbeiter', 'Bearbeiter'), inp('bemerkung', 'Bemerkung')));
+  }
+
+  belastung(k, S) {
+    const L = RK.last(k.last);
+    const gruppe = k.last === 'keine' ? 'keine' : L.art === 'beg' ? k.last : k.last.startsWith('st') ? 'st' : 'fz';
+    const kachel = (id, titel, sub, wert) => h('button', { class: 'kachel' + (gruppe === id ? ' akt' : ''), onClick: () => this.set({ last: wert }) }, h('b', null, titel), h('span', null, sub));
+    return h('section', { class: 'sek' }, h('div', { class: 'sek-h' }, 'Belastung'),
+      h('div', { class: 'kacheln' },
+        kachel('beg15', 'Begehbar', 'Betrieb · 1,5 kN', 'beg15'),
+        kachel('beg20', 'Begehbar', 'Publikum · 2,0 kN', 'beg20'),
+        kachel('fz', 'Befahrbar', 'PKW bis SLW 60', gruppe === 'fz' ? k.last : 'fz0'),
+        kachel('st', 'Stapler', '2,5 bis 19 t', gruppe === 'st' ? k.last : 'st0')),
+      gruppe === 'fz' || gruppe === 'st' ? h('select', { value: k.last, onChange: (e) => this.set({ last: e.target.value }) },
+        RK.LASTEN.filter((l) => l.id.startsWith(gruppe)).map((l) => h('option', { value: l.id }, l.row.name))) : null,
+      h('label', null, 'Auflagerbreite je Seite',
+        h('div', { class: 'einh' }, h('input', { value: k.auflager, inputMode: 'numeric', placeholder: '= Rosthöhe, mind. ' + S.auflagerMin, onInput: (e) => this.set({ auflager: e.target.value.replace(/[^\d]/g, '') }) }), h('span', null, 'mm'))),
+      h('div', { class: 'hint' }, 'Stützweite = lichte Weite zwischen den Auflagern. Geprüft wird zusätzlich mit ', S.auflagerMin, ' mm Auflager.',
+        k.last !== 'keine' ? [' ', h('button', { class: 'link', onClick: () => this.set({ last: 'keine' }) }, 'ohne Statik rechnen')] : null));
+  }
+
+  eingabe(p, i, x, k, S) {
+    const st = x.statik;
+    const num = (key, label, ph) => h('label', null, label, h('input', { value: p[key], inputMode: 'decimal', placeholder: ph || '', onInput: (e) => this.setPos(i, { [key]: e.target.value.replace(/[^\d.,]/g, '') }) }));
+    const tsOpts = Object.keys(S.preise).filter((ts) => S.preise[ts][p.mw] != null);
+    const vs = RK.vorschlag(p, k, S, false);
+    const ausList = p.aus || [];
+    const setAus = (j, patch) => { const aus = ausList.slice(); aus[j] = { ...aus[j], ...patch }; this.setPos(i, { aus }); };
+    const seg = (werte, akt, fn) => h('div', { class: 'seg' }, werte.map(([v, t]) => h('button', { class: v === akt ? 'akt' : '', onClick: () => fn(v) }, t)));
+    return h('section', { class: 'sek' },
+      h('div', { class: 'sek-h' }, 'Position ' + (i + 1), h('span', { class: 'mut' }, ' von ' + k.positionen.length)),
+      h('input', { value: p.text, placeholder: 'Bezeichnung (optional)', onInput: (e) => this.setPos(i, { text: e.target.value }) }),
+      h('div', { class: 'f3' }, num('stk', 'Stück'), num('tl', 'Tragstablänge', 'mm'), num('fl', 'Füllstablänge', 'mm')),
+      h('div', { class: 'hint' }, 'Tragstablänge = Spannrichtung (von Auflager zu Auflager).'),
+      h('div', { class: 'lbl' }, 'Masche Tragstab × Füllstab'),
+      seg(S.mws.map((m) => [m, m.replace('x', '×')]), p.mw, (m) => this.setMw(i, m)),
+      h('label', null, 'Tragstab (Höhe/Dicke)', h('select', { value: p.ts, onChange: (e) => this.setPos(i, { ts: e.target.value }) },
+        tsOpts.map((ts) => { const z = RK.statik({ ...p, ts }, k, S).status;
+          return h('option', { value: ts }, (z === 'ok' ? '✓ ' : z === 'grenz' ? '⚠ ' : z === 'nein' ? '✗ ' : '') + tsLabel(ts) + '  ·  ' + fmtN(S.preise[ts][p.mw], 2) + ' €/m²'); }))),
+      vs && vs !== p.ts ? h('button', { class: 'link klein', onClick: () => this.setPos(i, { ts: vs }) }, 'Günstigster passender: ' + tsLabel(vs) + ' (' + fmtN(S.preise[vs][p.mw], 2) + ' €/m²) übernehmen') : null,
+      h('div', { class: 'lbl' }, 'Gleitschutz'),
+      seg([['', 'ohne'], ['R11', 'R11 +' + S.gleitschutz.R11 + ' %'], ['R12', 'R12 +' + S.gleitschutz.R12 + ' %']], p.gs, (v) => this.setPos(i, { gs: v })),
+      h('div', { class: 'lbl' }, 'Aussparungen'),
+      ausList.map((a, j) => h('div', { class: 'aus-row' },
+        h('select', { value: a.art, onChange: (e) => setAus(j, { art: e.target.value }) }, h('option', { value: 'innen' }, 'innen'), h('option', { value: 'rand' }, 'Rand')),
+        h('input', { value: a.b, placeholder: 'Breite', inputMode: 'numeric', onInput: (e) => setAus(j, { b: e.target.value.replace(/\D/g, '') }) }), h('span', null, '×'),
+        h('input', { value: a.h, placeholder: a.art === 'rand' ? 'Tiefe' : 'Höhe', inputMode: 'numeric', onInput: (e) => setAus(j, { h: e.target.value.replace(/\D/g, '') }) }),
+        h('input', { value: a.anz, placeholder: 'Anz.', class: 'anz', title: 'Anzahl je Rost', inputMode: 'numeric', onInput: (e) => setAus(j, { anz: e.target.value.replace(/\D/g, '') }) }), h('span', null, 'Stk'),
+        h('button', { class: 'icon', onClick: () => this.setPos(i, { aus: ausList.filter((_, q) => q !== j) }) }, '×'))),
+      h('button', { class: 'link klein', onClick: () => this.setPos(i, { aus: [...ausList, { art: 'innen', b: '', h: '', anz: 1 }] }) }, '+ Aussparung'),
+      h('div', { class: 'f2' }, num('antritt', 'Antrittskante lfm/Stk', '0'),
+        h('label', null, 'Lichte Weite direkt', h('input', { value: p.lw, placeholder: 'berechnet ' + (st.lw > 0 ? st.lw : '–'), inputMode: 'numeric', onInput: (e) => this.setPos(i, { lw: e.target.value.replace(/\D/g, '') }) }))));
+  }
+
+  preisKarte(x, S) {
+    const p = x.pos, pr = x.preis;
+    if (pr.fehler) return h('section', { class: 'card' }, h('div', { class: 'card-h' }, 'Preis'), h('div', { class: 'preis-err' }, pr.fehler));
+    const z = (a, b, cls) => h('div', { class: 'pz ' + (cls || '') }, h('span', null, a), h('span', null, b));
     return h('section', { class: 'card' },
-      h('div', { class: 'card-h' }, 'Anfrage und Belastung'),
-      h('div', { class: 'form4' },
-        inp('kunde', 'Kunde', 'Firma / Name'),
-        inp('projekt', 'Projekt / Anfrage', 'z. B. Mail vom …'),
-        inp('bearbeiter', 'Bearbeiter', ''),
-        h('label', null, 'Belastung',
-          h('select', { value: k.last, onChange: (e) => this.set({ last: e.target.value }) },
-            h('optgroup', { label: 'Allgemein' }, RK.LASTEN.filter((l) => l.art !== 'fahr').map((l) => h('option', { value: l.id }, l.name))),
-            h('optgroup', { label: 'Fahrzeuge (Meiser, Schwingbeiwert 1,4)' }, RK.LASTEN.filter((l) => l.id.startsWith('fz')).map((l) => h('option', { value: l.id }, l.name.replace('Befahrbar: ', '')))),
-            h('optgroup', { label: 'Gabelstapler (Gesamtlast · Raddruck)' }, RK.LASTEN.filter((l) => l.id.startsWith('st')).map((l) => h('option', { value: l.id }, l.name))))),
-        h('label', null, 'Auflagerbreite je Seite (mm)',
-          h('input', { value: k.auflager, inputMode: 'numeric', placeholder: '= Rosthöhe, mind. ' + S.auflagerMin, onInput: (e) => this.set({ auflager: e.target.value.replace(/[^\d]/g, '') }) })),
-        inp('bemerkung', 'Bemerkung', '', true)),
-      h('div', { class: 'hint' }, 'Stützweite = lichte Weite zwischen den Auflagern (Tragstablänge − 2 × Auflager). Ohne Angabe gilt Auflager = Rosthöhe, mind. ',
-        S.auflagerMin, ' mm; geprüft wird zusätzlich mit ', S.auflagerMin, ' mm. Befahrbar-Werte nur für Tragstabteilung 33,3.'));
+      h('div', { class: 'card-h' }, 'Preis Position ' + (x.i + 1)),
+      z(fmtN(pr.flaeche, 3) + ' m² × ' + fmtN(pr.m2, 2) + ' €/m²', eur(pr.grund)),
+      pr.zu ? z('Zuschläge ' + [pr.miP ? 'Mindergröße ' + pr.miP + ' %' : '', pr.gsP ? p.gs + ' ' + pr.gsP + ' %' : ''].filter(Boolean).join(' + '), eur(pr.zu)) : null,
+      pr.aus.map((a) => z(a.anz + ' × Aussparung ' + fmtN(a.len, 2) + ' lfm', eur(a.summe))),
+      pr.antritt ? z('Antrittskante', eur(pr.antritt)) : null,
+      pr.mindest ? z('Mindestpreis greift' + (S.mindestRegel === 'alt' ? ' (+ Aussp./Antritt)' : ''), eur(pr.minP), 'warn') : null,
+      z('EK je Stück', eur(pr.ek), 'trenn'),
+      z('VK je Stück (' + S.db + ' % DB)', eur(pr.vk), 'fett'),
+      z(pr.stk + ' Stück', eur(pr.vkGes), 'gross'),
+      z('Gewicht', 'ca. ' + fmtN(pr.kg, 1) + ' kg/Stk' + (pr.kg > S.gewicht.warnKg ? ' – Teilung prüfen' : ''), pr.kg > S.gewicht.warnKg ? 'warn mut' : 'mut'));
+  }
+
+  uebersicht(r, k, S, sel) {
+    const db = r.vk - r.ek;
+    const [cls] = ['x'];
+    return h('section', { class: 'card' },
+      h('div', { class: 'card-h row' }, 'Übersicht aller Positionen',
+        h('div', { class: 'row' },
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.mitEk, onChange: (e) => this.set({ mitEk: e.target.checked }) }), 'EK im PDF'),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.mitZg !== false, onChange: (e) => this.set({ mitZg: e.target.checked }) }), 'Zeichnungen im PDF'))),
+      h('table', { class: 'ueb' },
+        h('thead', null, h('tr', null, ['Pos.', 'Stk', 'Maß TS × FS', 'Masche', 'Tragstab', 'Statik', 'kg/Stk', 'VK/Stk', 'VK gesamt'].map((t, i) => h('th', { class: i >= 6 ? 'r' : '' }, t)))),
+        h('tbody', null, r.pos.map((y) => h('tr', { class: y.i === sel ? 'akt' : '', onClick: () => this.setState({ sel: y.i }) },
+          h('td', null, y.i + 1), h('td', null, y.preis.stk ?? y.pos.stk), h('td', null, fmtN(RK.num(y.pos.tl)) + ' × ' + fmtN(RK.num(y.pos.fl))),
+          h('td', null, y.pos.mw.replace('x', '×')), h('td', null, tsLabel(y.pos.ts) + (y.pos.gs ? ' ' + y.pos.gs : '')),
+          h('td', { class: 'st-' + y.statik.status }, STATUS[y.statik.status][1]),
+          h('td', { class: 'r' }, y.preis.fehler ? '' : fmtN(y.preis.kg, 1)), h('td', { class: 'r' }, y.preis.fehler ? '–' : eur(y.preis.vk)), h('td', { class: 'r' }, y.preis.fehler ? '–' : eur(y.preis.vkGes)))))),
+      h('div', { class: 'summen' },
+        h('div', null, h('span', null, 'Verpackung'), h('b', null, eur(r.verpVk))),
+        h('div', null, h('span', null, 'EK gesamt'), h('b', null, eur(r.ek))),
+        h('div', null, h('span', null, 'DB'), h('b', null, eur(RK.r2(db)) + ' · ' + fmtN(r.vk ? (db / r.vk) * 100 : 0, 1) + ' %')),
+        h('div', null, h('span', null, 'Gewicht'), h('b', null, r.stk + ' Stk · ca. ' + fmtN(r.kg, 0) + ' kg')),
+        h('div', { class: 'gesamt' }, h('span', null, 'Gesamt VK netto'), h('b', null, eur(r.vk)))),
+      h('div', { class: 'hint' }, 'Pressrost feuerverzinkt, S235 · Preisliste ab ', S.preisDatum, ' · Statik: ', window.RK_DATEN.STATIK.quelle, '.'));
   }
 
   achtung(x) {
@@ -145,102 +238,19 @@ class App extends Component {
     if (st.a.knapp) grund.push('FP nur knapp über dem Kriterium (Reserve < ' + this.state.S.grenzReserve + ' %)');
     if (st.a.ueber) grund.push('Wert nur Überschlag (andere Tragstabteilung)');
     return h('div', { class: 'achtung' },
-      h('div', { class: 'achtung-t' }, '⚠ ACHTUNG – Grenzfall, vor Angebot klären: ', titel),
-      h('ul', null,
-        h('li', null, h('b', null, 'Variante A: ' + tsLabel(p.ts)), ' – gilt nur wenn die Annahme stimmt (lichte Weite ', st.lw, ' mm', st.aufAnnahme ? ', Auflager ' + st.auf + ' mm' : '', '). ', st.a.text, '.'),
-        x.varianteB ? h('li', null, h('b', null, 'Variante B: ' + tsLabel(x.varianteB.ts)), ' – gilt auch bei lichter Weite ', st.lwU, ' mm. Mehrpreis: ',
-          x.varianteB.mehr == null ? '–' : x.varianteB.mehr === 0 ? h('b', null, 'gleicher Preis') : h('b', null, (x.varianteB.mehr > 0 ? '+' : '') + eur(x.varianteB.mehr) + ' VK'),
-          RK.parseTS(x.varianteB.ts).h !== RK.parseTS(p.ts).h ? ', Bauhöhe ' + RK.parseTS(x.varianteB.ts).h + ' statt ' + RK.parseTS(p.ts).h + ' mm' : '', '.') :
-          h('li', null, 'Ungünstige Annahme (lichte Weite ', st.lwU, ' mm): ', st.b.text, '.'),
-        grund.length ? h('li', null, 'Warum: ', grund.join('; '), '.') : null,
-        h('li', null, h('b', null, 'Empfehlung: ' + (x.varianteB ? 'Variante B' : 'Annahme mit Kunde klären')), x.varianteB ? ', weil sie ohne die unsichere Annahme trägt.' : '.'),
-        h('li', null, 'Zu klären mit Kunde: lichte Weite und Auflagerbreite, Rostmaß oder Lichtmaß der Zarge, Belastung.')),
-      x.varianteB ? h('div', { class: 'achtung-btns' }, h('button', { class: 'btn sec', onClick: () => this.setPos(x.i, { ts: x.varianteB.ts }) }, 'Variante B (' + tsLabel(x.varianteB.ts) + ') übernehmen')) : null);
-  }
-
-  position(p, i, x) {
-    const S = this.state.S, k = this.state.k;
-    const pr = x.preis, st = x.statik;
-    const num = (key, label, ph) => h('label', null, label, h('input', { value: p[key], inputMode: 'decimal', placeholder: ph || '', onInput: (e) => this.setPos(i, { [key]: e.target.value.replace(/[^\d.,]/g, '') }) }));
-    const tsOpts = Object.keys(S.preise).filter((ts) => S.preise[ts][p.mw] != null);
-    const vs = RK.vorschlag(p, k, S, false);
-    const [cls, lab] = STATUS[st.status];
-    const ausList = p.aus || [];
-    const setAus = (j, patch) => { const aus = ausList.slice(); aus[j] = { ...aus[j], ...patch }; this.setPos(i, { aus }); };
-    return h('section', { class: 'card pos' },
-      h('div', { class: 'pos-h' },
-        h('span', { class: 'posnr' }, 'Pos. ' + (i + 1)),
-        h('input', { class: 'postext', value: p.text, placeholder: 'Bezeichnung (optional), z. B. Schachtabdeckung', onInput: (e) => this.setPos(i, { text: e.target.value }) }),
-        h('button', { class: 'icon', title: 'Position kopieren', onClick: () => { const ps = k.positionen.slice(); ps.splice(i + 1, 0, structuredClone(p)); this.set({ positionen: ps }); } }, '⧉'),
-        k.positionen.length > 1 ? h('button', { class: 'icon', title: 'Position löschen', onClick: () => this.set({ positionen: k.positionen.filter((_, j) => j !== i) }) }, '×') : null),
-      h('div', { class: 'pos-body' }, h('div', { class: 'pos-form' },
-      h('div', { class: 'form7' },
-        num('stk', 'Stück'),
-        num('tl', 'Tragstablänge (Spannrichtung) mm'),
-        num('fl', 'Füllstablänge mm'),
-        h('label', null, 'Masche (TS × FS)', h('select', { value: p.mw, onChange: (e) => this.setMw(i, e.target.value) }, S.mws.map((m) => h('option', { value: m }, m.replace('x', ' × '))))),
-        h('label', null, 'Tragstab (Höhe/Dicke)', h('select', { value: p.ts, onChange: (e) => this.setPos(i, { ts: e.target.value }) },
-          tsOpts.map((ts) => { const z = RK.statik({ ...p, ts }, k, S).status;
-            const m = z === 'ok' ? '✓ ' : z === 'grenz' ? '⚠ ' : z === 'nein' ? '✗ ' : '';
-            return h('option', { value: ts }, m + tsLabel(ts) + '  ·  ' + fmtN(S.preise[ts][p.mw], 2) + ' €/m²'); }))),
-        h('label', null, 'Gleitschutz', h('select', { value: p.gs, onChange: (e) => this.setPos(i, { gs: e.target.value }) },
-          h('option', { value: '' }, 'ohne'), h('option', { value: 'R11' }, 'R11 (Trag- oder Füllstab) +' + S.gleitschutz.R11 + ' %'), h('option', { value: 'R12' }, 'R12 (Trag- und Füllstab) +' + S.gleitschutz.R12 + ' %'))),
-        num('antritt', 'Antrittskante lfm/Stk', '0')),
-      h('div', { class: 'aus' },
-        ausList.map((a, j) => h('div', { class: 'aus-row' },
-          h('select', { value: a.art, onChange: (e) => setAus(j, { art: e.target.value }) }, h('option', { value: 'innen' }, 'Innenausschnitt'), h('option', { value: 'rand' }, 'Randausschnitt')),
-          h('input', { value: a.b, placeholder: 'Breite', inputMode: 'numeric', onInput: (e) => setAus(j, { b: e.target.value.replace(/\D/g, '') }) }), h('span', null, '×'),
-          h('input', { value: a.h, placeholder: a.art === 'rand' ? 'Tiefe' : 'Höhe', inputMode: 'numeric', onInput: (e) => setAus(j, { h: e.target.value.replace(/\D/g, '') }) }), h('span', null, 'mm,'),
-          h('input', { value: a.anz, placeholder: 'Anz.', class: 'anz', inputMode: 'numeric', onInput: (e) => setAus(j, { anz: e.target.value.replace(/\D/g, '') }) }), h('span', null, 'je Rost'),
-          pr.aus && pr.aus[j] ? h('span', { class: 'mut' }, fmtN(pr.aus[j].len, 2) + ' lfm → ' + eur(pr.aus[j].je) + ' je Ausschnitt') : null,
-          h('button', { class: 'icon', onClick: () => this.setPos(i, { aus: ausList.filter((_, q) => q !== j) }) }, '×'))),
-        h('div', { class: 'aus-add' },
-          h('button', { class: 'link', onClick: () => this.setPos(i, { aus: [...ausList, { art: 'innen', b: '', h: '', anz: 1 }] }) }, '+ Aussparung'),
-          h('label', { class: 'inline' }, 'lichte Weite direkt (mm)', h('input', { value: p.lw, placeholder: 'berechnet: ' + (st.lw > 0 ? st.lw : '–'), inputMode: 'numeric', onInput: (e) => this.setPos(i, { lw: e.target.value.replace(/\D/g, '') }) }))))),
-        h('div', { class: 'pos-zg' }, zeichnung(p, st))),
-      belastbarkeit(p, k, S),
-      h('div', { class: 'erg' },
-        h('div', { class: 'statik ' + cls },
-          h('b', null, lab), ' ',
-          st.status === 'keine' ? '' : h('span', null, 'lichte Weite ', st.lw > 0 ? st.lw : '–', ' mm', st.aufAnnahme && !RK.num(p.lw) ? ' (Auflager ' + st.auf + ')' : '', ': ', st.a.text),
-          vs && vs !== p.ts ? h('button', { class: 'link', onClick: () => this.setPos(i, { ts: vs }) }, 'günstigster bei dieser Annahme: ' + tsLabel(vs) + ' (' + fmtN(S.preise[vs][p.mw], 2) + ' €/m²) übernehmen') : null),
-        pr.fehler ? h('div', { class: 'preis-err' }, pr.fehler) :
-          h('div', { class: 'preis' },
-            h('span', null, fmtN(pr.flaeche, 3), ' m²'),
-            h('span', { class: pr.kg > S.gewicht.warnKg ? 'warn' : '' }, 'ca. ', fmtN(pr.kg, 1), ' kg/Stk', pr.kg > S.gewicht.warnKg ? ' – Teilung prüfen' : ''),
-            h('span', null, 'Grund ', eur(pr.grund)),
-            pr.zu ? h('span', null, 'Zuschl. ', [pr.miP ? 'Mindergr. ' + pr.miP + ' %' : '', pr.gsP ? p.gs + ' ' + pr.gsP + ' %' : ''].filter(Boolean).join(' + '), ' = ', eur(pr.zu)) : null,
-            pr.ausSum ? h('span', null, 'Aussp. ', eur(pr.ausSum)) : null,
-            pr.antritt ? h('span', null, 'Antritt ', eur(pr.antritt)) : null,
-            pr.mindest ? h('span', { class: 'warn' }, 'Mindestpreis ', eur(pr.minP), S.mindestRegel === 'alt' ? ' + Aussp./Antritt' : '') : null,
-            h('span', { class: 'ek' }, 'EK ', eur(pr.ek), '/Stk'),
-            h('span', { class: 'vk' }, 'VK ', eur(pr.vk), '/Stk'),
-            h('span', { class: 'ges' }, pr.stk, ' Stk = ', h('b', null, eur(pr.vkGes))))));
-  }
-
-  summe(r, k, S) {
-    const db = r.vk - r.ek;
-    const hinweise = [];
-    hinweise.push('Pressrost feuerverzinkt, S235, Preisliste ab ' + S.preisDatum + '.');
-    if (r.pos.some((x) => x.statik.aufAnnahme && x.statik.status !== 'keine')) hinweise.push('Auflagerbreite angenommen (= Rosthöhe, mind. ' + S.auflagerMin + ' mm).');
-    if (r.pos.some((x) => x.preis.kg > S.gewicht.warnKg)) hinweise.push('Roste über ' + S.gewicht.warnKg + ' kg: Teilung parallel zum Tragstab anbieten.');
-    if (r.pos.some((x) => x.preis.mindest)) hinweise.push(S.mindestRegel === 'alt' ? 'Mindestpreis plus Aussparungen/Antrittskante.' : 'Mindestpreis wie Excel: Aussparungen/Antrittskante entfallen dann.');
-    if (r.pos.some((x) => x.statik.a.ueber)) hinweise.push('Statik für Tragstabteilung ≠ 33,3 nur Überschlag.');
-    return h('aside', null,
-      h('section', { class: 'card sum' },
-        h('div', { class: 'card-h' }, 'Summe'),
-        h('div', { class: 'sumrow' }, h('span', null, 'Positionen VK'), h('span', null, eur(r.vkPos))),
-        h('div', { class: 'sumrow' }, h('span', null, 'Verpackung VK'), h('span', null, eur(r.verpVk))),
-        h('div', { class: 'sumrow big' }, h('span', null, 'Gesamt VK netto'), h('b', null, eur(r.vk))),
-        h('div', { class: 'sumrow mut' }, h('span', null, 'EK gesamt'), h('span', null, eur(r.ek))),
-        h('div', { class: 'sumrow mut' }, h('span', null, 'DB'), h('span', null, eur(RK.r2(db)), ' (', fmtN(r.vk ? (db / r.vk) * 100 : 0, 1), ' %)')),
-        h('div', { class: 'sumrow mut' }, h('span', null, 'Stück / Gewicht'), h('span', null, r.stk, ' Stk · ca. ', fmtN(r.kg, 0), ' kg')),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.mitEk, onChange: (e) => this.set({ mitEk: e.target.checked }) }), 'EK im PDF zeigen'),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.mitZg !== false, onChange: (e) => this.set({ mitZg: e.target.checked }) }), 'Zeichnungen im PDF')),
-      h('section', { class: 'card hinw' },
-        h('div', { class: 'card-h' }, 'Hinweise'),
-        h('ul', null, hinweise.map((t) => h('li', null, t))),
-        h('div', { class: 'mut small' }, 'Marge ', S.db, ' % DB vom VK (VK = EK ÷ ', fmtN(1 - S.db / 100, 2), '). Statik: ', window.RK_DATEN.STATIK.quelle, '.')));
+      h('div', { class: 'achtung-kopf' },
+        h('div', null,
+          h('div', { class: 'achtung-t' }, '⚠ Grenzfall – vor Angebot klären'),
+          h('div', null, h('b', null, 'A: ' + tsLabel(p.ts)), ' trägt nur bei lichter Weite ', st.lw, ' mm',
+            x.varianteB ? [' · ', h('b', null, 'B: ' + tsLabel(x.varianteB.ts)), ' trägt auch bei ', st.lwU, ' mm, ',
+              x.varianteB.mehr == null ? '' : x.varianteB.mehr === 0 ? h('b', null, 'gleicher Preis') : h('b', null, (x.varianteB.mehr > 0 ? '+' : '') + eur(x.varianteB.mehr) + ' VK'),
+              RK.parseTS(x.varianteB.ts).h !== RK.parseTS(p.ts).h ? ', Bauhöhe ' + RK.parseTS(x.varianteB.ts).h + ' statt ' + RK.parseTS(p.ts).h : '', ' → Empfehlung B'] : [' · ungünstig: ', st.b.text])),
+        x.varianteB ? h('button', { class: 'btn sec', onClick: () => this.setPos(x.i, { ts: x.varianteB.ts }) }, 'B übernehmen') : null),
+      h('details', null, h('summary', null, 'Warum und was klären?'),
+        h('ul', null,
+          h('li', null, 'A: ', st.a.text, '.'),
+          grund.length ? h('li', null, 'Warum: ', grund.join('; '), '.') : null,
+          h('li', null, 'Mit Kunde klären: lichte Weite und Auflagerbreite, Rostmaß oder Lichtmaß der Zarge, Belastung.'))));
   }
 
   druck(r, k, S, achtung) {

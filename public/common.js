@@ -20,10 +20,13 @@ export async function speichereEinstellungen(S) {
 }
 
 export function kopf(aktiv, rechts) {
-  const link = (href, id, t) => h('a', { href, class: aktiv === id ? 'akt' : '' }, t);
+  const link = (href, id, t) => h('a', { href, class: 'btn sec' + (aktiv === id ? ' akt' : '') }, t);
   return h('header', { class: 'top' },
-    h('a', { class: 'logo', href: '/' }, h('img', { src: '/favicon.svg', alt: '' }), h('span', null, 'RostKalk', h('i', null, 'Intern'))),
-    h('nav', null, link('/', 'kalk', 'Kalkulation'), link('/gespeichert', 'liste', 'Gespeichert'), link('/einstellungen', 'einst', 'Einstellungen')),
-    h('div', { class: 'top-r' }, rechts || null));
+    h('a', { class: 'logo', href: '/' }, h('b', null, 'IBS GesmbH'), h('span', null, 'Gitterrost-Kalkulation')),
+    h('div', { class: 'top-r' },
+      h('span', { class: 'top-info' }, 'Pressrost S235 · feuerverzinkt DIN EN ISO 1461'),
+      rechts || null,
+      aktiv !== 'kalk' ? link('/', 'kalk', 'Kalkulation') : null,
+      link('/gespeichert', 'liste', 'Gespeicherte'), link('/einstellungen', 'einst', 'Einstellungen')));
 }
 export const nav = null;
