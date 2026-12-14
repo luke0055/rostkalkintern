@@ -35,6 +35,7 @@ const shim = `
     if (m === 'DELETE') { S('rkv-kalk', list.filter((x) => x.nr !== n)); return ok({ ok: true }); }
   };
   history.replaceState = () => {};
+  window.confirm = () => true;   // im Artifact-Rahmen gesperrt
   const seite = () => { const h = location.hash.replace(/^#\\/?/, '').split('?')[0]; return h === 'gespeichert' ? 'liste' : h === 'einstellungen' ? 'einst' : 'kalk'; };
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="/"]'); if (!a) return;
@@ -47,8 +48,8 @@ const css = P('app.css');
 const fonts = P('fonts.css').replace(/url\(\/fonts\/([^)]+)\)/g, (_, f) => 'url(data:font/woff2;base64,' + fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'fonts', f)).toString('base64') + ')');
 const icon = 'data:image/svg+xml;base64,' + Buffer.from(P('favicon.svg')).toString('base64');
 const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RostKalkIntern – Vorschau</title><link rel="icon" href="${icon}"><style>${fonts}\n${css}</style></head><body>
-<div style="background:#23272c;color:#fff;font:12px sans-serif;padding:5px 24px">Vorschau ohne Server – gespeicherte Kalkulationen und Einstellungen bleiben nur in diesem Browser.</div>
+<title>RostKalkIntern – Vorschau</title><meta name="claude:search" content="Internes Kalkulationstool für Gitterroste (Pressroste): Positionen mit Maßen, Masche und Tragstab erfassen, Statik nach Belastungstabellen prüfen und EK/VK-Preise rechnen. Helle, ruhige Arbeitsoberfläche mit Positionskarten, Grenzfall-Warnungen und Summenspalte."><link rel="icon" href="${icon}"><style>${fonts}\n${css}</style></head><body>
+<div style="background:#23272c;color:#fff;font:12px sans-serif;padding:5px 24px">Vorschau ohne Server – gespeicherte Kalkulationen und Einstellungen bleiben nur in diesem Browser. PDF (Drucken) geht erst in der installierten Version.</div>
 <div id="app"></div>
 <script>${shim}</script><script>${P('daten.js')}</script><script>${P('calc.js')}</script>
 <script>${preact}</script><script>${modul(P('common.js'), true)}</script>
