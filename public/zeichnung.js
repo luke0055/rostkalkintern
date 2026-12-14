@@ -29,7 +29,7 @@ export function belastbarkeitText(p, k, S) {
 
 export function zeichnung(p, st, opt = {}) {
   const tl = RK.num(p.tl), fl = RK.num(p.fl);
-  const W = opt.w || 420, H = opt.h || 240;
+  const W = opt.w || 560, H = opt.h || 380;
   if (!(tl > 0 && fl > 0)) return h('div', { class: 'zg-leer' }, 'Maße eingeben, dann erscheint hier die Zeichnung');
   const rand = { l: 18, r: 46, t: 30, b: 50 };
   const s = Math.min((W - rand.l - rand.r) / tl, (H - rand.t - rand.b) / fl);

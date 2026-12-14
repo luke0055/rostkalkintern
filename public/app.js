@@ -296,7 +296,7 @@ class App extends Component {
           h('tr', { class: 'summe' }, h('td', { colSpan: mitEk ? 8 : 7 }, 'Gesamt VK netto' + (achtung.some((x) => x.varianteB && x.statik.status === 'grenz') ? ' (mit Variante A)' : '') + (mitEk ? ' · EK ' + eur(r.ek) + ' · DB ' + eur(RK.r2(r.vk - r.ek)) : '') + ' · ca. ' + fmtN(r.kg, 0) + ' kg'),
             h('td', { class: 'r' }, eur(r.vk))))),
       k.mitZg !== false ? h('div', { class: 'd-zg' }, r.pos.filter((x) => RK.num(x.pos.tl) > 0 && RK.num(x.pos.fl) > 0).map((x) =>
-        h('div', null, h('div', { class: 'd-zg-t' }, 'Pos. ' + (x.i + 1) + (x.pos.text ? ' – ' + x.pos.text : '') + ' · ' + (x.preis.stk ?? x.pos.stk) + ' Stk'), zeichnung(x.pos, x.statik, { w: 300, h: 180 }), h('div', { class: 'd-tf' }, belastbarkeitText(x.pos, k, S))))) : null,
+        h('div', null, h('div', { class: 'd-zg-t' }, 'Pos. ' + (x.i + 1) + (x.pos.text ? ' – ' + x.pos.text : '') + ' · ' + (x.preis.stk ?? x.pos.stk) + ' Stk'), zeichnung(x.pos, x.statik, { w: 440, h: 270 }), h('div', { class: 'd-tf' }, belastbarkeitText(x.pos, k, S))))) : null,
       k.bemerkung ? h('div', { class: 'd-abs' }, h('b', null, 'Bemerkung: '), k.bemerkung) : null,
       h('div', { class: 'd-abs' }, h('b', null, 'Hinweise: '), 'Pressrost feuerverzinkt, S235. Statik nach ', window.RK_DATEN.STATIK.quelle,
         '; Stützweite = lichte Weite, Auflager = Rosthöhe (mind. ', S.auflagerMin, ' mm) sofern nicht angegeben. Gewichte gerechnet (ca.).'),
