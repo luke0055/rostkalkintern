@@ -93,13 +93,14 @@ class App extends Component {
       ]),
       h('div', { class: 'layout' },
         h('aside', { class: 'side' },
-          h('div', { class: 'side-scroll' }, this.belastung(k, S), this.eingabe(k.positionen[sel], sel, x, k, S), this.anfrage(k, S)),
+          h('div', { class: 'side-scroll' }, this.belastung(k, S), this.eingabe(k.positionen[sel], sel, x, k, S)),
           h('div', { class: 'side-fuss' },
             (msg || fehler) ? h('div', { class: 'meldung' + (fehler ? ' err' : '') }, fehler || msg) : null,
             h('div', { class: 'row2' },
               h('button', { class: 'btn pri gross', onClick: () => this.speichern(false) }, nr ? 'Nr. ' + nr + ' speichern' : 'Kalkulation speichern'),
               nr ? h('button', { class: 'btn sec', onClick: () => this.speichern(true), title: 'Als neue Nummer speichern' }, 'Als neue') : null))),
         h('main', { class: 'haupt' },
+          this.anfrage(k, S),
           h('div', { class: 'leiste' },
             h('div', { class: 'tabs' },
               r.pos.map((y, i) => h('button', { class: 'tab' + (i === sel ? ' akt' : ''), onClick: () => this.setState({ sel: i }) },
@@ -122,10 +123,10 @@ class App extends Component {
   }
 
   anfrage(k) {
-    const inp = (key, label, ph) => h('label', null, label, h('input', { value: k[key], placeholder: ph || '', onInput: (e) => this.set({ [key]: e.target.value }) }));
-    return h('section', { class: 'sek' }, h('div', { class: 'sek-h' }, 'Anfrage'),
-      h('div', { class: 'f2' }, inp('kunde', 'Kunde', 'Firma / Name'), inp('projekt', 'Projekt', 'z. B. Mail vom …')),
-      h('div', { class: 'f2' }, inp('bearbeiter', 'Bearbeiter'), inp('bemerkung', 'Bemerkung')));
+    const inp = (key, label, ph, cls) => h('label', { class: cls || '' }, label, h('input', { value: k[key], placeholder: ph || '', onInput: (e) => this.set({ [key]: e.target.value }) }));
+    return h('section', { class: 'card anfrage' },
+      h('div', { class: 'anfrage-h' }, 'Anfrage', h('span', null, 'gilt für die ganze Kalkulation')),
+      inp('kunde', 'Kunde', 'Firma / Name'), inp('projekt', 'Projekt', 'z. B. Mail vom …'), inp('bearbeiter', 'Bearbeiter'), inp('bemerkung', 'Bemerkung', '', 'breit'));
   }
 
   belastung(k, S) {
