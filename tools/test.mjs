@@ -52,4 +52,10 @@ t('Vorschlag günstigster begehbarer TS', () => {
   console.log('   → Vorschlag bei 1260 Rostlänge:', ts);
   assert.ok(ts);
 });
+t('Tragfähigkeit 40/5 33x16 bei 700: PKW ja, LKW 6 t nein', () => {
+  const tf = RK.tragfaehigkeit({ stk: 1, tl: 780, fl: 1000, mw: '33x16', ts: '40x5' }, { last: 'beg15' }, S);
+  assert.equal(tf.lw, 700); assert.equal(tf.liste.find((x) => x.id === 'fz0').ok, true); assert.equal(tf.liste.find((x) => x.id === 'fz0').knapp, true);
+  assert.equal(tf.liste.find((x) => x.id === 'fz2').ok, false); assert.ok(tf.fp > 10);
+  console.log('   →', tf.fp, 'kN, befahrbar bis', tf.fahrzeug, ', Stapler bis', tf.stapler);
+});
 console.log(n, 'Tests bestanden');

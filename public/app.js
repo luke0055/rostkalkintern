@@ -1,6 +1,7 @@
 // RostKalkIntern – Oberfläche der Kalkulation (Preact ohne Build-Schritt)
 import { h, render, Component } from './vendor/preact.mjs';
 import { ladeEinstellungen, kopf } from './common.js';
+import { zeichnung, belastbarkeit, belastbarkeitText } from './zeichnung.js';
 const RK = window.RK;
 const { eur, fmtN, tsLabel } = RK;
 
@@ -172,13 +173,16 @@ class App extends Component {
         h('input', { class: 'postext', value: p.text, placeholder: 'Bezeichnung (optional), z. B. Schachtabdeckung', onInput: (e) => this.setPos(i, { text: e.target.value }) }),
         h('button', { class: 'icon', title: 'Position kopieren', onClick: () => { const ps = k.positionen.slice(); ps.splice(i + 1, 0, structuredClone(p)); this.set({ positionen: ps }); } }, '⧉'),
         k.positionen.length > 1 ? h('button', { class: 'icon', title: 'Position löschen', onClick: () => this.set({ positionen: k.positionen.filter((_, j) => j !== i) }) }, '×') : null),
+      h('div', { class: 'pos-body' }, h('div', { class: 'pos-form' },
       h('div', { class: 'form7' },
         num('stk', 'Stück'),
         num('tl', 'Tragstablänge (Spannrichtung) mm'),
         num('fl', 'Füllstablänge mm'),
         h('label', null, 'Masche (TS × FS)', h('select', { value: p.mw, onChange: (e) => this.setMw(i, e.target.value) }, S.mws.map((m) => h('option', { value: m }, m.replace('x', ' × '))))),
         h('label', null, 'Tragstab (Höhe/Dicke)', h('select', { value: p.ts, onChange: (e) => this.setPos(i, { ts: e.target.value }) },
-          tsOpts.map((ts) => h('option', { value: ts }, tsLabel(ts) + '  ·  ' + fmtN(S.preise[ts][p.mw], 2) + ' €/m²')))),
+          tsOpts.map((ts) => { const z = RK.statik({ ...p, ts }, k, S).status;
+            const m = z === 'ok' ? '✓ ' : z === 'grenz' ? '⚠ ' : z === 'nein' ? '✗ ' : '';
+            return h('option', { value: ts }, m + tsLabel(ts) + '  ·  ' + fmtN(S.preise[ts][p.mw], 2) + ' €/m²'); }))),
         h('label', null, 'Gleitschutz', h('select', { value: p.gs, onChange: (e) => this.setPos(i, { gs: e.target.value }) },
           h('option', { value: '' }, 'ohne'), h('option', { value: 'R11' }, 'R11 (Trag- oder Füllstab) +' + S.gleitschutz.R11 + ' %'), h('option', { value: 'R12' }, 'R12 (Trag- und Füllstab) +' + S.gleitschutz.R12 + ' %'))),
         num('antritt', 'Antrittskante lfm/Stk', '0')),
@@ -192,7 +196,9 @@ class App extends Component {
           h('button', { class: 'icon', onClick: () => this.setPos(i, { aus: ausList.filter((_, q) => q !== j) }) }, '×'))),
         h('div', { class: 'aus-add' },
           h('button', { class: 'link', onClick: () => this.setPos(i, { aus: [...ausList, { art: 'innen', b: '', h: '', anz: 1 }] }) }, '+ Aussparung'),
-          h('label', { class: 'inline' }, 'lichte Weite direkt (mm)', h('input', { value: p.lw, placeholder: 'berechnet: ' + (st.lw > 0 ? st.lw : '–'), inputMode: 'numeric', onInput: (e) => this.setPos(i, { lw: e.target.value.replace(/\D/g, '') }) })))),
+          h('label', { class: 'inline' }, 'lichte Weite direkt (mm)', h('input', { value: p.lw, placeholder: 'berechnet: ' + (st.lw > 0 ? st.lw : '–'), inputMode: 'numeric', onInput: (e) => this.setPos(i, { lw: e.target.value.replace(/\D/g, '') }) }))))),
+        h('div', { class: 'pos-zg' }, zeichnung(p, st))),
+      belastbarkeit(p, k, S),
       h('div', { class: 'erg' },
         h('div', { class: 'statik ' + cls },
           h('b', null, lab), ' ',
@@ -229,7 +235,8 @@ class App extends Component {
         h('div', { class: 'sumrow mut' }, h('span', null, 'EK gesamt'), h('span', null, eur(r.ek))),
         h('div', { class: 'sumrow mut' }, h('span', null, 'DB'), h('span', null, eur(RK.r2(db)), ' (', fmtN(r.vk ? (db / r.vk) * 100 : 0, 1), ' %)')),
         h('div', { class: 'sumrow mut' }, h('span', null, 'Stück / Gewicht'), h('span', null, r.stk, ' Stk · ca. ', fmtN(r.kg, 0), ' kg')),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.mitEk, onChange: (e) => this.set({ mitEk: e.target.checked }) }), 'EK im PDF zeigen')),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.mitEk, onChange: (e) => this.set({ mitEk: e.target.checked }) }), 'EK im PDF zeigen'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.mitZg !== false, onChange: (e) => this.set({ mitZg: e.target.checked }) }), 'Zeichnungen im PDF')),
       h('section', { class: 'card hinw' },
         h('div', { class: 'card-h' }, 'Hinweise'),
         h('ul', null, hinweise.map((t) => h('li', null, t))),
@@ -288,6 +295,8 @@ class App extends Component {
           h('tr', { class: 'det' }, h('td', null), h('td', { colSpan: mitEk ? 7 : 6 }, 'Verpackung (Pauschale je Auftrag)'), h('td', { class: 'r' }, eur(r.verpVk))),
           h('tr', { class: 'summe' }, h('td', { colSpan: mitEk ? 8 : 7 }, 'Gesamt VK netto' + (achtung.some((x) => x.varianteB && x.statik.status === 'grenz') ? ' (mit Variante A)' : '') + (mitEk ? ' · EK ' + eur(r.ek) + ' · DB ' + eur(RK.r2(r.vk - r.ek)) : '') + ' · ca. ' + fmtN(r.kg, 0) + ' kg'),
             h('td', { class: 'r' }, eur(r.vk))))),
+      k.mitZg !== false ? h('div', { class: 'd-zg' }, r.pos.filter((x) => RK.num(x.pos.tl) > 0 && RK.num(x.pos.fl) > 0).map((x) =>
+        h('div', null, h('div', { class: 'd-zg-t' }, 'Pos. ' + (x.i + 1) + (x.pos.text ? ' – ' + x.pos.text : '') + ' · ' + (x.preis.stk ?? x.pos.stk) + ' Stk'), zeichnung(x.pos, x.statik, { w: 300, h: 180 }), h('div', { class: 'd-tf' }, belastbarkeitText(x.pos, k, S))))) : null,
       k.bemerkung ? h('div', { class: 'd-abs' }, h('b', null, 'Bemerkung: '), k.bemerkung) : null,
       h('div', { class: 'd-abs' }, h('b', null, 'Hinweise: '), 'Pressrost feuerverzinkt, S235. Statik nach ', window.RK_DATEN.STATIK.quelle,
         '; Stützweite = lichte Weite, Auflager = Rosthöhe (mind. ', S.auflagerMin, ' mm) sofern nicht angegeben. Gewichte gerechnet (ca.).'),

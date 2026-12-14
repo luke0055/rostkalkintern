@@ -38,7 +38,8 @@ label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--i
 .form4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
 .form4 .wide { grid-column: span 2; }
 .form2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
-.form7 { display: grid; grid-template-columns: 70px 1fr 1fr 110px 1.3fr 1.3fr 110px; gap: 10px; }
+.form7 { display: grid; grid-template-columns: 70px 1fr 1fr 1fr; gap: 10px; }
+.form7 > label:nth-child(5) { grid-column: span 2; }
 .hint, .mut { color: var(--mut); font-size: 12.5px; } .small { font-size: 12px; } .mono { font-family: "IBM Plex Mono", monospace; }
 .pos-h { display: flex; align-items: center; gap: 10px; }
 .posnr { font-weight: 600; white-space: nowrap; }
@@ -70,7 +71,29 @@ label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--i
 .liste th { font-weight: 500; color: var(--mut); font-size: 12.5px; } .liste .r { text-align: right; } .nrlink { font-family: "IBM Plex Mono", monospace; font-weight: 500; }
 .suche { max-width: 300px; font-weight: 400; }
 .druck { display: none; }
-@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } aside { position: static; } .form7 { grid-template-columns: repeat(3, 1fr); } .form4 { grid-template-columns: repeat(2, 1fr); } }
+.pos-body { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+.pos-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pos-zg { background: var(--bg); border-radius: 10px; padding: 6px; }
+.zg { width: 100%; height: auto; display: block; }
+.zg-leer { color: var(--mut); font-size: 12.5px; padding: 40px 12px; text-align: center; }
+.zg-rand { fill: none; stroke: var(--ink); stroke-width: 2; }
+.zg-ts { stroke: oklch(0.35 0.01 250); stroke-width: .9; }
+.zg-fs { stroke: oklch(0.65 0.01 250); stroke-width: .5; }
+.zg-auf { fill: url(#zg-sch); stroke: none; }
+.zg-schr { stroke: oklch(0.6 0.01 250); stroke-width: 1.2; }
+.zg-aus { fill: white; stroke: var(--bad); stroke-width: 1.5; }
+.zg-mass { stroke: var(--mut); stroke-width: .8; } .zg-pfeil { fill: none; stroke: var(--mut); stroke-width: 1.2; }
+.tf { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
+.tf-h { display: flex; gap: 8px 28px; flex-wrap: wrap; } .tf-h > div { display: flex; flex-direction: column; } .tf-h b { font-size: 17px; font-weight: 600; } .tf-h span:not(.tf-gt) { color: var(--mut); font-size: 12px; }
+.tf-g { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; } .tf-gt { color: var(--mut); font-size: 12px; min-width: 76px; }
+.tf-chip { border-radius: 999px; padding: 2px 9px; font-size: 12px; border: 1px solid transparent; white-space: nowrap; }
+.tf-chip.ok { background: oklch(0.94 0.05 150); color: oklch(0.36 0.09 150); } .tf-chip.knapp { background: oklch(0.95 0.06 85); color: oklch(0.42 0.1 65); }
+.tf-chip.nein { background: oklch(0.96 0.02 30); color: oklch(0.5 0.12 28); } .tf-chip.na { background: var(--bg); color: var(--mut); }
+.tf-chip.akt { border-color: var(--ink); font-weight: 600; }
+.tf-fuss { color: var(--mut); font-size: 11.5px; }
+.zg-t { font-size: 11px; fill: var(--ink); } .zg-k { font-size: 10px; fill: var(--mut); }
+@media (max-width: 1250px) { .pos-body { grid-template-columns: 1fr; } .pos-zg { max-width: 480px; } }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } aside { position: static; } .form4 { grid-template-columns: repeat(2, 1fr); } }
 
 /* ---------- Druck / PDF: nur Schwarz-Weiß (IBS-Drucker), A4 */
 @page { size: A4; margin: 14mm 14mm 16mm; }
@@ -94,4 +117,10 @@ label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--i
   .d-tab tr.summe td { background: #eeeeee !important; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .d-tab .klein { font-size: 7.5pt; }
   .d-abs { margin-top: 3mm; font-size: 8.5pt; }
+  .d-zg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-top: 4mm; }
+  .d-zg > div { border: 0.5pt solid #808080; padding: 1.5mm; break-inside: avoid; }
+  .d-zg-t { font-size: 8pt; font-weight: 600; margin-bottom: 1mm; }
+  .d-tf { font-size: 7.5pt; margin-top: 1mm; }
+  .zg-rand { stroke: black; } .zg-ts { stroke: #333; } .zg-fs { stroke: #999; } .zg-aus { stroke: black; stroke-width: 1.5; fill: white; }
+  .zg-schr { stroke: #777; } .zg-mass, .zg-pfeil { stroke: black; } .zg-t { fill: black; font-size: 11px; } .zg-k { fill: #333; }
 }

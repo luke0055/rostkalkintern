@@ -126,6 +126,24 @@ function vorschlag(pos, k, S, ungünstig) {
   return null;
 }
 
+// Was hält der Rost? Alle Lastfälle für Tragstab, Masche und lichte Weite der Position
+const kurz = (l) => l.id.startsWith('st') ? 'Stapler ' + l.row.name.split(' · ')[0] : l.art === 'fahr' ? l.row.name.split(' · ')[0] : l.kn === 2 ? 'Publikum 2,0 kN' : 'Betrieb 1,5 kN';
+function tragfaehigkeit(pos, k, S) {
+  const w = weiten(pos, k, S);
+  const liste = LASTEN.filter((l) => l.art !== 'keine').map((l) => {
+    const a = pruefe(pos.ts, pos.mw, w.lw, l.id, S);
+    const b = w.lwU !== w.lw ? pruefe(pos.ts, pos.mw, w.lwU, l.id, S) : a;
+    return { id: l.id, name: l.name, kurz: kurz(l), gruppe: l.id.startsWith('st') ? 'stapler' : l.art === 'fahr' ? 'fahrzeug' : 'beg',
+      ok: a.ok, knapp: !!(a.ok && (b.ok === false || a.knapp || a.ueber)), text: a.text };
+  });
+  const fp = pruefe(pos.ts, pos.mw, w.lw, 'beg15', S).fp;
+  const best = (g) => liste.filter((x) => x.gruppe === g && x.ok).at(-1);   // Tabellen sind nach Last aufsteigend sortiert
+  const fz = best('fahrzeug'), st = best('stapler');
+  return { lw: w.lw, fp, kg: fp != null ? Math.round(fp * 100) : null, liste,
+    beg: liste.find((x) => x.id === 'beg20')?.ok ? 'Publikum 2,0 kN' : liste.find((x) => x.id === 'beg15')?.ok ? 'Betrieb 1,5 kN' : null,
+    fahrzeug: fz ? fz.kurz : null, stapler: st ? st.kurz : null };
+}
+
 // ---------- Preis
 function minderPct(fl, S) { for (const [bis, pct] of S.minder) if (fl <= bis + 1e-9) return pct; return 0; }
 function ausschnitt(a, t, S) {
@@ -203,6 +221,6 @@ function fmtN(x, d) {
 }
 const eur = (x) => (x == null ? '–' : fmtN(x, 2) + ' €');
 
-g.RK = { LASTEN, last, spalte, pruefe, weiten, statik, vorschlag, tsListe, preis, kalk, gewicht, parseTS, tsLabel, mwTeil, fmtN, eur, num, r2 };
+g.RK = { LASTEN, last, tragfaehigkeit, spalte, pruefe, weiten, statik, vorschlag, tsListe, preis, kalk, gewicht, parseTS, tsLabel, mwTeil, fmtN, eur, num, r2 };
 if (typeof module !== 'undefined') module.exports = g.RK;
 })(typeof window !== 'undefined' ? window : globalThis);

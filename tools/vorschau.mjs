@@ -13,8 +13,9 @@ const modul = (src, istCommon) => {
   const exports = [...src.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((m) => m[1]);
   src = src.replace(/^export /gm, '');
   src = src.replace(/new URLSearchParams\(location\.search\)/g, 'new URLSearchParams(location.hash.split("?")[1] || "")');
-  return `(function(){ const { h, render, Component } = window.__preact; ${istCommon ? '' : 'const { ladeEinstellungen, speichereEinstellungen, kopf } = window.__common;'}\n${src}\n${exports.length ? 'window.__common = {' + exports.join(',') + '};' : ''} })();`;
+  return `(function(){ const { h, render, Component } = window.__preact; ${istCommon ? '' : 'const { ladeEinstellungen, speichereEinstellungen, kopf, zeichnung, belastbarkeit, belastbarkeitText } = window.__common;'}\n${src}\n${exports.length ? 'window.__common = {' + exports.join(',') + '};' : ''} })();`;
 };
+const zg = modul(P('zeichnung.js'), true);
 const seiten = { kalk: modul(P('app.js')), liste: modul(P('gespeichert.js')), einst: modul(P('einstellungen.js')) };
 const shim = `
 (function(){
@@ -52,7 +53,7 @@ const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta n
 <div style="background:#23272c;color:#fff;font:12px sans-serif;padding:5px 24px">Vorschau ohne Server – gespeicherte Kalkulationen und Einstellungen bleiben nur in diesem Browser. PDF (Drucken) geht erst in der installierten Version.</div>
 <div id="app"></div>
 <script>${shim}</script><script>${P('daten.js')}</script><script>${P('calc.js')}</script>
-<script>${preact}</script><script>${modul(P('common.js'), true)}</script>
+<script>${preact}</script><script>${modul(P('common.js'), true)}</script><script>(function(){ const c = window.__common; ${zg.replace('window.__common = {', 'window.__common = {...c, ')} })();</script>
 <script>({ kalk: () => { ${seiten.kalk} }, liste: () => { ${seiten.liste} }, einst: () => { ${seiten.einst} } })[window.__seite]();</script>
 </body></html>`.replace(/src: '\/favicon\.svg'/, `src: '${icon}'`);
 fs.writeFileSync(ziel, html.replaceAll("src: '/favicon.svg'", "src: '" + icon + "'"));
